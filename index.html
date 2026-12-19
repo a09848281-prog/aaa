@@ -1,97 +1,246 @@
 <!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101820">
-<meta name="description" content="TOKYO REAL WORLD - browser-based third-person 3D city prototype">
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><meta name="description" content="TOKYO REAL WORLD - Tokyo 3D open world">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Widgets/widgets.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <title>TOKYO REAL WORLD</title>
 <style>
-:root{color-scheme:dark;--glass:rgba(13,21,29,.78);--line:rgba(255,255,255,.14);--muted:#aebbc5;--accent:#83d6c2}
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101820;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f4f7f8}button{font:inherit;color:inherit}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.topbar{position:fixed;z-index:5;left:16px;top:14px;display:flex;gap:10px;align-items:center;pointer-events:none}
-.brand,.status{padding:9px 12px;border:1px solid var(--line);border-radius:13px;background:var(--glass);backdrop-filter:blur(14px);box-shadow:0 8px 28px #0003}
-.brand{font-weight:800;letter-spacing:.12em;font-size:12px}.status{font-size:11px;color:#c5d1d7}
-.map-toggle{position:fixed;z-index:8;right:16px;top:14px;border:1px solid #ffffff30;border-radius:14px;background:var(--glass);backdrop-filter:blur(16px);padding:11px 15px;display:flex;align-items:center;gap:9px;cursor:pointer;box-shadow:0 8px 30px #0005}
-.map-toggle:hover,.map-toggle:focus-visible{border-color:var(--accent);outline:none}.map-toggle .symbol{font-size:18px}
-.map-panel{position:fixed;z-index:7;right:16px;top:68px;width:min(360px,calc(100vw - 32px));padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(9,16,23,.92);backdrop-filter:blur(20px);box-shadow:0 18px 60px #0008;display:none}.map-panel.open{display:block}
-.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.panel-head strong{font-size:13px;letter-spacing:.08em}.close{background:#ffffff12;border:1px solid var(--line);border-radius:9px;width:30px;height:30px;cursor:pointer}
-.map-canvas{position:relative;overflow:hidden;border:1px solid #ffffff20;border-radius:13px;background:#182b31;height:220px}.map-canvas svg{width:100%;height:100%;display:block}
-.map-pin{position:absolute;transform:translate(-50%,-50%);border:1px solid #fff8;border-radius:20px;background:#15252ddd;padding:6px 9px;font-size:10px;white-space:nowrap;cursor:pointer}.map-pin.active{background:#7ed7c1;color:#10231f;border-color:#c5fff1;font-weight:800}
-.map-note{margin:9px 1px 0;color:#aebbc5;font-size:11px;line-height:1.55}.destinations{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.destinations button{background:#ffffff0c;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:11px;cursor:pointer}.destinations button:hover{border-color:var(--accent)}
-.help{position:fixed;z-index:4;left:16px;bottom:16px;padding:10px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);font-size:11px;line-height:1.6;color:#d2dde2;max-width:min(360px,calc(100vw - 32px))}
-.help b{color:#fff}.teleport-toast{position:fixed;z-index:9;left:50%;top:22%;transform:translate(-50%,-10px);opacity:0;pointer-events:none;background:#101c24e8;border:1px solid #ffffff28;border-radius:12px;padding:10px 15px;font-size:12px;transition:opacity .2s,transform .2s}.teleport-toast.show{opacity:1;transform:translate(-50%,0)}
-.loading{position:fixed;z-index:10;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#344c52,#101820 70%);transition:opacity .45s}.loading.hidden{opacity:0;pointer-events:none}
-.loading-card{text-align:center;padding:26px}.loading-title{font-size:clamp(20px,4vw,34px);font-weight:800;letter-spacing:.18em}.loading-sub{color:#b4c2c8;font-size:12px;margin-top:10px}.bar{height:3px;width:180px;border-radius:5px;background:#ffffff24;margin:20px auto 0;overflow:hidden}.bar:after{content:"";display:block;height:100%;width:40%;background:#83d6c2;animation:load 1.1s ease-in-out infinite alternate}@keyframes load{to{transform:translateX(150%)}}
-.error{position:fixed;z-index:12;inset:0;display:none;place-items:center;background:#101820;padding:24px;text-align:center}.error.show{display:grid}.error p{max-width:520px;color:#c4d0d6;line-height:1.6}
-.mobile-pad{position:fixed;z-index:4;left:16px;bottom:18px;width:112px;height:112px;border-radius:50%;border:1px solid #ffffff35;background:#13232c77;display:none;touch-action:none}.mobile-pad:after{content:"";position:absolute;width:40px;height:40px;border-radius:50%;left:35px;top:35px;background:#d8f3ecaa;border:1px solid #fff8}.mobile-pad.active:after{background:#83d6c2}
-@media(pointer:coarse){.mobile-pad{display:block}.help{left:140px;bottom:22px;max-width:calc(100vw - 160px)}}@media(max-width:560px){.topbar{left:9px;top:9px}.brand{font-size:10px;padding:8px}.status{display:none}.map-toggle{right:9px;top:9px;padding:9px 11px}.map-panel{right:9px;top:58px}.help{font-size:10px}.map-canvas{height:190px}}
+:root{color-scheme:dark;--glass:rgba(10,18,25,.86);--line:#ffffff25;--muted:#b7c4cc;--accent:#7fe0c8;--panel:rgba(10,18,25,.94)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f4f7f8;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}button,select,input{font:inherit;color:inherit}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.topbar{position:fixed;z-index:10;left:14px;top:12px;display:flex;align-items:center;gap:9px;pointer-events:none}.brand,.status{background:var(--glass);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(12px);padding:9px 12px;box-shadow:0 7px 24px #0005}.brand{font-size:12px;font-weight:850;letter-spacing:.14em}.brand span{color:var(--accent)}.status{font-size:11px;color:#d4dfe4}
+.btn{border:1px solid var(--line);border-radius:10px;background:#ffffff10;padding:8px 10px;cursor:pointer}.btn:hover,.btn:focus-visible{border-color:var(--accent);outline:none}
+.map-toggle{position:fixed;z-index:12;right:14px;top:12px;border:1px solid #ffffff30;border-radius:13px;background:var(--glass);backdrop-filter:blur(15px);padding:11px 15px;display:flex;align-items:center;gap:9px;cursor:pointer;box-shadow:0 8px 25px #0005}
+.map-panel{position:fixed;z-index:11;right:14px;top:64px;width:min(410px,calc(100vw - 28px));height:min(640px,calc(100dvh - 80px));display:none;flex-direction:column;gap:10px;padding:13px;border-radius:17px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(20px);box-shadow:0 18px 60px #0009}.map-panel.open{display:flex}
+.panel-head{display:flex;justify-content:space-between;align-items:center}.panel-head strong{font-size:13px;letter-spacing:.06em}.close{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#ffffff12;cursor:pointer}
+#map{height:310px;min-height:220px;flex:1;border-radius:12px;overflow:hidden;background:#1d353a;z-index:1}.leaflet-container{background:#1d353a;font-family:inherit}.leaflet-control-attribution{font-size:9px!important}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17232a;color:#fff}.leaflet-popup-content{font-size:12px}
+.zoom-row{display:grid;grid-template-columns:36px 1fr 36px 58px;gap:7px;align-items:center}.zoom-row input{width:100%;accent-color:var(--accent)}.zoom-row button{height:34px}.zoom-label{text-align:center;color:#cbd8de;font-size:11px;font-variant-numeric:tabular-nums}
+.map-actions{display:flex;flex-wrap:wrap;gap:7px}.map-actions button{font-size:11px}.note{font-size:10px;line-height:1.5;color:var(--muted);margin:0}.map-attribution{font-size:10px;color:#c5d1d7}
+.mode-panel,.tools-panel{position:fixed;z-index:8;left:14px;bottom:14px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);border-radius:14px;padding:10px;box-shadow:0 10px 30px #0005}
+.mode-panel{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:min(510px,calc(100vw - 28px))}.mode-panel .label{font-size:10px;color:var(--muted);padding:0 4px}.mode{font-size:11px;padding:7px 9px;border-radius:9px;border:1px solid #ffffff22;background:#ffffff0b;cursor:pointer}.mode.active{background:#7fe0c8;color:#10221f;border-color:#c6fff0;font-weight:800}
+.tools-panel{left:auto;right:14px;bottom:14px;display:flex;flex-direction:column;gap:7px;width:190px}.tool-row{display:flex;justify-content:space-between;gap:7px;align-items:center}.tool-row span{font-size:10px;color:var(--muted)}.tool-row select{max-width:112px;background:#17252d;border:1px solid var(--line);border-radius:8px;padding:6px;font-size:10px}
+.hint{position:fixed;z-index:7;bottom:83px;left:14px;max-width:min(430px,calc(100vw - 28px));background:#07121bc9;border:1px solid #ffffff1b;border-radius:10px;padding:8px 10px;font-size:10px;line-height:1.55;color:#d1dce1;pointer-events:none}
+.attribution{position:fixed;z-index:6;left:50%;bottom:8px;transform:translateX(-50%);background:#07121bc9;border:1px solid #ffffff1b;border-radius:8px;padding:5px 9px;color:#c9d7de;font-size:9px;white-space:nowrap;pointer-events:none}
+.toast{position:fixed;z-index:20;left:50%;top:18%;transform:translate(-50%,-8px);opacity:0;transition:.2s;background:#101c24ee;border:1px solid #ffffff30;border-radius:11px;padding:10px 15px;font-size:12px;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
+.card{position:fixed;z-index:9;top:64px;left:14px;width:min(300px,calc(100vw - 28px));padding:13px;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:none;box-shadow:0 15px 45px #0008}.card.show{display:block}.card h3{font-size:13px;margin:0 0 7px}.card p{font-size:10px;color:var(--muted);line-height:1.5;margin:5px 0}
+.storage{position:fixed;z-index:15;inset:0;display:none;place-items:center;background:#0009;padding:18px}.storage.show{display:grid}.storage-box{width:min(440px,100%);background:#101c24;border:1px solid var(--line);border-radius:16px;padding:17px}.storage-box h3{margin:0 0 8px;font-size:15px}.storage-box p{color:var(--muted);font-size:11px;line-height:1.6}
+.loading{position:fixed;z-index:30;inset:0;background:radial-gradient(ellipse at 50% 30%,#344c52,#101820 72%);display:grid;place-items:center;transition:opacity .5s}.loading.hide{opacity:0;pointer-events:none}.loading-inner{text-align:center;padding:25px}.loading-title{font-size:clamp(22px,4vw,36px);font-weight:850;letter-spacing:.17em}.loading-text{font-size:12px;color:#bdcbd1;margin-top:9px}.progress{width:210px;height:3px;border-radius:4px;background:#ffffff25;margin:19px auto 0;overflow:hidden}.progress:after{content:"";display:block;height:100%;width:35%;background:var(--accent);animation:p 1.2s ease-in-out infinite alternate}@keyframes p{to{transform:translateX(190%)}}
+.error{position:fixed;z-index:40;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#101820}.error.show{display:grid}.error p{max-width:560px;color:var(--muted);font-size:13px;line-height:1.7}
+@media(max-width:680px){.topbar{left:8px;top:8px}.brand{font-size:10px;padding:8px}.status{display:none}.map-toggle{top:8px;right:8px;padding:9px 11px}.map-panel{top:55px;right:8px;height:min(570px,calc(100dvh - 65px));width:min(390px,calc(100vw - 16px))}.mode-panel{left:8px;bottom:8px;max-width:calc(100vw - 16px);gap:4px;padding:7px}.mode{padding:7px;font-size:10px}.tools-panel{right:8px;bottom:80px;width:158px;padding:8px}.hint{left:8px;bottom:72px;font-size:9px;max-width:calc(100vw - 175px)}.attribution{display:none}.card{left:8px;top:55px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-</head>
-<body>
-<canvas id="game" aria-label="3D Tokyo game view"></canvas>
-<div class="topbar"><div class="brand">TOKYO <span style="color:#83d6c2">REAL WORLD</span></div><div class="status" id="status">読み込み中...</div></div>
-<button class="map-toggle" id="mapToggle" aria-expanded="false" aria-controls="mapPanel"><span class="symbol">⌖</span><span>MAP</span></button>
-<section class="map-panel" id="mapPanel" aria-label="マップとテレポート">
-<div class="panel-head"><strong>東京マップ / TELEPORT</strong><button class="close" id="mapClose" aria-label="閉じる">×</button></div>
-<div class="map-canvas">
-<svg viewBox="0 0 320 220" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#9bb9ae" stroke-opacity=".12"/></pattern></defs><rect width="320" height="220" fill="#1b3438"/><rect width="320" height="220" fill="url(#grid)"/><path d="M-10 44 C65 80 80 15 150 54 S255 95 335 52 M-15 175 C65 130 105 198 175 150 S270 125 335 174" fill="none" stroke="#6da9a0" stroke-width="8" stroke-opacity=".35"/><path d="M28 -10 L85 230 M125 -10 L155 230 M244 -10 L218 230 M-10 106 L335 105 M-10 205 L335 28" fill="none" stroke="#d7c9a3" stroke-width="3" stroke-opacity=".36"/><path d="M28 -10 L85 230 M125 -10 L155 230 M244 -10 L218 230 M-10 106 L335 105 M-10 205 L335 28" fill="none" stroke="#e7deca" stroke-width="1" stroke-opacity=".55" stroke-dasharray="5 5"/><text x="12" y="17" fill="#d7e6df" font-size="8" opacity=".7">SCHEMATIC MAP · DEMO</text></svg>
-<button class="map-pin" data-dest="shinjuku" style="left:48%;top:42%">新宿</button><button class="map-pin" data-dest="shibuya" style="left:27%;top:68%">渋谷</button><button class="map-pin" data-dest="tokyo" style="left:76%;top:57%">東京駅</button><button class="map-pin" data-dest="ueno" style="left:75%;top:22%">上野</button><button class="map-pin" data-dest="asakusa" style="left:88%;top:35%">浅草</button>
-</div>
-<div class="map-note">地点を選ぶとデモワールド内の対応エリアへテレポートします。現在の地図は操作確認用の模式図で、実測の東京都地図・座標データはまだ接続していません。</div>
-<div class="destinations"><button data-dest="shinjuku">新宿へ</button><button data-dest="shibuya">渋谷へ</button><button data-dest="tokyo">東京駅へ</button><button data-dest="ueno">上野へ</button><button data-dest="asakusa">浅草へ</button></div>
+<script>window.CESIUM_BASE_URL="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/";</script>
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Cesium.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head><body>
+<div id="scene"></div>
+<div class="topbar"><div class="brand">TOKYO <span>REAL WORLD</span></div><div id="status" class="status">東京3Dデータを準備中...</div></div>
+<button id="mapToggle" class="map-toggle" aria-expanded="false">⌖ <b>MAP</b></button>
+<section id="mapPanel" class="map-panel" aria-label="東京マップ">
+<div class="panel-head"><strong>東京マップ / TELEPORT</strong><button id="mapClose" class="close">×</button></div>
+<div id="map" role="application" aria-label="拡大縮小できる東京都地図"></div>
+<div class="zoom-row"><button class="btn" id="zoomOut">−</button><input id="zoomSlider" type="range" min="5" max="18" step="1" value="12" aria-label="地図の縮尺"><button class="btn" id="zoomIn">＋</button><span id="zoomLabel" class="zoom-label">12 / 18</span></div>
+<div class="map-actions"><button class="btn" data-place="shinjuku">新宿</button><button class="btn" data-place="shibuya">渋谷</button><button class="btn" data-place="tokyo">東京駅</button><button class="btn" data-place="hachioji">八王子</button><button class="btn" data-place="oshima">大島</button><button class="btn" id="mapToPlayer">現在地へ</button></div>
+<p class="note">地図はドラッグで移動、＋/−・スライダー・ホイール・ピンチで縮尺変更。地図上をタップすると、その緯度経度へテレポートします。</p>
+<div class="map-attribution">地図データ：国土地理院（地理院タイル）</div>
 </section>
-<div class="help"><b>操作</b><br>PC：WASD / 矢印キーで移動・マウスドラッグで視点変更・ホイールでズーム<br>タッチ：左スティックで移動・画面をドラッグして視点変更</div>
-<div class="mobile-pad" id="mobilePad" aria-label="移動スティック"></div><div class="teleport-toast" id="toast"></div>
-<div class="loading" id="loading"><div class="loading-card"><div class="loading-title">TOKYO REAL WORLD</div><div class="loading-sub">3Dワールドを準備しています</div><div class="bar"></div></div></div>
-<div class="error" id="error"><div><h2>3Dエンジンを読み込めませんでした</h2><p>Three.jsの配信元に接続できるか確認して、ページを再読み込みしてください。この初期版は3DエンジンをCDNから読み込みます。</p></div></div>
-<script type="module">
-import * as THREE from "three";
-const canvas=document.querySelector("#game"),statusEl=document.querySelector("#status"),loading=document.querySelector("#loading"),errorEl=document.querySelector("#error"),toast=document.querySelector("#toast");
-try{
-const coarse=matchMedia("(pointer:coarse)").matches;
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,coarse?1.35:1.8));renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bbac5);scene.fog=new THREE.Fog(0x9bbac5,95,390);
-const camera=new THREE.PerspectiveCamera(62,window.innerWidth/window.innerHeight,.1,1200);camera.position.set(0,5,9);
-scene.add(new THREE.HemisphereLight(0xdcecff,0x6d6656,1.45));
-const sun=new THREE.DirectionalLight(0xfff0d8,3);sun.position.set(-65,100,48);sun.castShadow=true;sun.shadow.mapSize.set(coarse?1024:2048,coarse?1024:2048);sun.shadow.camera.left=-105;sun.shadow.camera.right=105;sun.shadow.camera.top=105;sun.shadow.camera.bottom=-105;sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);sun.target.position.set(0,0,0);scene.add(sun.target);
-const mat=(c,r=.88,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),mat(0x69776f));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const world=new THREE.Group();scene.add(world);
-function addBox(parent,w,h,d,material,x,y,z,cast=true,receive=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m;}
-const asphalt=mat(0x30383b,.98),line=mat(0xd4cba8);
-const facadeCanvas=document.createElement("canvas");facadeCanvas.width=256;facadeCanvas.height=256;
-const ctx=facadeCanvas.getContext("2d");ctx.fillStyle="#c6c5bc";ctx.fillRect(0,0,256,256);
-ctx.fillStyle="#777f80";for(let y=0;y<256;y+=42)ctx.fillRect(0,y,256,3);
-for(let row=0;row<5;row++)for(let col=0;col<6;col++){const x=13+col*40,y=12+row*48;ctx.fillStyle="#536b72";ctx.fillRect(x,y,25,28);ctx.fillStyle="#9db2b4";ctx.fillRect(x+2,y+2,21,4);ctx.fillStyle="#35484d";ctx.fillRect(x+11,y,2,28);}
-const facadeTexture=new THREE.CanvasTexture(facadeCanvas);facadeTexture.colorSpace=THREE.SRGBColorSpace;facadeTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-const facadeMats=[0xc3c0b8,0xb3b9b8,0xd0c9bd,0xa9afb0,0xc4b6a8,0x99a29f,0xd0cec5].map(c=>new THREE.MeshStandardMaterial({color:c,map:facadeTexture,roughness:.86,metalness:.03}));
-const roofMat=mat(0x777f7d),treeTrunk=mat(0x65513c),treeLeaves=mat(0x456b4b,.95);
-for(let i=-4;i<=4;i++){const p=i*42;const a=new THREE.Mesh(new THREE.PlaneGeometry(13,390),asphalt);a.rotation.x=-Math.PI/2;a.position.set(p,.012,0);a.receiveShadow=true;world.add(a);const b=new THREE.Mesh(new THREE.PlaneGeometry(390,13),asphalt);b.rotation.x=-Math.PI/2;b.position.set(0,.014,p);b.receiveShadow=true;world.add(b);addBox(world,.14,.012,390,line,p-6.9,.025,0,false,false);addBox(world,.14,.012,390,line,p+6.9,.025,0,false,false);addBox(world,390,.012,.14,line,0,.027,p-6.9,false,false);}
-function seeded(s){let x=s>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296;};}
-function createBuilding(x,z,w,d,h,seed){const rnd=seeded(seed),g=new THREE.Group();g.position.set(x,0,z);world.add(g);const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),facadeMats[Math.floor(rnd()*facadeMats.length)]);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);if(h>14){addBox(g,w*.34,1,d*.32,roofMat,w*.18,h+.5,-d*.12,true,true);}if(rnd()>.45)addBox(g,Math.min(w*.42,3.5),.18,.7,roofMat,0,2.5,d/2+.35,false,true);}
-let seed=27;for(let gx=-4;gx<4;gx++)for(let gz=-4;gz<4;gz++){const cx=gx*42+21,cz=gz*42+21,r=seeded(++seed),count=2+Math.floor(r()*3);for(let n=0;n<count;n++){const w=8+r()*9,d=8+r()*9,x=cx+(r()-.5)*22,z=cz+(r()-.5)*22,h=9+Math.pow(r(),.7)*43;createBuilding(x,z,w,d,h,seed*31+n);}}
-for(let road=-3;road<=3;road++)for(let n=-3;n<=3;n++)for(const side of [-1,1]){const t=new THREE.Group();t.position.set(road*42+side*9,0,n*42+10);world.add(t);addBox(t,.34,1.8,.34,treeTrunk,0,.9,0,false,true);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,1),treeLeaves);crown.position.y=2.65;crown.castShadow=true;t.add(crown);}
-const player=new THREE.Group();scene.add(player);const skin=mat(0xd1a27d,.86),jacket=mat(0x2d5960,.78),trousers=mat(0x303941,.9),shoes=mat(0x202326,.8);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,5,9),jacket);torso.position.y=1.35;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),skin);head.position.y=2.22;head.castShadow=true;player.add(head);
-const legL=addBox(player,.22,.78,.25,trousers,-.17,.48,0,true,true),legR=addBox(player,.22,.78,.25,trousers,.17,.48,0,true,true);addBox(player,.25,.14,.38,shoes,-.17,.08,.05,true,true);addBox(player,.25,.14,.38,shoes,.17,.08,.05,true,true);
-const destinations={shinjuku:{label:"新宿",x:0,z:0},shibuya:{label:"渋谷",x:-105,z:82},tokyo:{label:"東京駅",x:118,z:-46},ueno:{label:"上野",x:118,z:-145},asakusa:{label:"浅草",x:205,z:-105}};
-let yaw=0,pitch=.22,distance=7.2,moveX=0,moveZ=0,dragging=false,lastX=0,lastY=0;const clock=new THREE.Clock(),target=new THREE.Vector3(),keys=new Set();
-function teleport(id){const d=destinations[id];if(!d)return;player.position.set(d.x,0,d.z);yaw=0;document.querySelectorAll("[data-dest]").forEach(b=>b.classList.toggle("active",b.dataset.dest===id));toast.textContent=d.label+" エリアへ移動しました（デモ地点）";toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),1900);setMap(false);}
-document.querySelectorAll("[data-dest]").forEach(b=>b.addEventListener("click",()=>teleport(b.dataset.dest)));
-const panel=document.querySelector("#mapPanel"),toggle=document.querySelector("#mapToggle");function setMap(open){panel.classList.toggle("open",open);toggle.setAttribute("aria-expanded",String(open));}toggle.addEventListener("click",()=>setMap(!panel.classList.contains("open")));document.querySelector("#mapClose").addEventListener("click",()=>setMap(false));
-window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k))keys.add(k);if(e.key==="Escape")setMap(false);});window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>keys.clear());
-canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});canvas.addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch+dy*.003,-.12,.75);});canvas.addEventListener("pointerup",()=>dragging=false);canvas.addEventListener("pointercancel",()=>dragging=false);canvas.addEventListener("wheel",e=>{distance=THREE.MathUtils.clamp(distance+e.deltaY*.008,3.2,15);},{passive:true});
-const pad=document.querySelector("#mobilePad");let padPointer=null,padOrigin=null;pad.addEventListener("pointerdown",e=>{padPointer=e.pointerId;pad.setPointerCapture(e.pointerId);const r=pad.getBoundingClientRect();padOrigin={x:r.left+r.width/2,y:r.top+r.height/2};pad.classList.add("active");updatePad(e);});function updatePad(e){if(!padOrigin)return;moveX=THREE.MathUtils.clamp((e.clientX-padOrigin.x)/42,-1,1);moveZ=THREE.MathUtils.clamp((e.clientY-padOrigin.y)/42,-1,1);}pad.addEventListener("pointermove",e=>{if(e.pointerId===padPointer)updatePad(e);});function releasePad(){padPointer=null;padOrigin=null;moveX=0;moveZ=0;pad.classList.remove("active");}pad.addEventListener("pointerup",releasePad);pad.addEventListener("pointercancel",releasePad);
-function update(dt){let x=moveX,z=moveZ;if(keys.has("a")||keys.has("arrowleft"))x-=1;if(keys.has("d")||keys.has("arrowright"))x+=1;if(keys.has("w")||keys.has("arrowup"))z-=1;if(keys.has("s")||keys.has("arrowdown"))z+=1;const v=new THREE.Vector3(x,0,z);if(v.lengthSq()>1)v.normalize();const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),dir=forward.multiplyScalar(-v.z).add(right.multiplyScalar(v.x));if(dir.lengthSq()>.001){dir.normalize();player.position.addScaledVector(dir,dt*7.2);const wanted=Math.atan2(dir.x,dir.z);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,wanted,10,dt);const swing=Math.sin(clock.elapsedTime*9)*Math.min(1,v.length())*.28;legL.rotation.x=swing;legR.rotation.x=-swing;}else{legL.rotation.x=0;legR.rotation.x=0;}target.set(player.position.x,1.35,player.position.z);const offset=new THREE.Vector3(Math.sin(yaw)*distance,2.8+pitch*5,Math.cos(yaw)*distance);camera.position.lerp(target.clone().add(offset),1-Math.exp(-7*dt));camera.lookAt(target);sun.position.set(player.position.x-65,100,player.position.z+48);sun.target.position.set(player.position.x,0,player.position.z);sun.shadow.camera.updateProjectionMatrix();}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera);}
-window.addEventListener("resize",()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,coarse?1.35:1.8));renderer.setSize(window.innerWidth,window.innerHeight);});
-statusEl.textContent=coarse?"DEMO WORLD · TOUCH":"DEMO WORLD · WASD";animate();loading.classList.add("hidden");setTimeout(()=>loading.remove(),600);
-if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-}catch(err){console.error(err);loading.classList.add("hidden");errorEl.classList.add("show");}
-</script>
-</body></html>
+<div class="mode-panel"><span class="label">移動</span><button class="mode active" data-mode="walk">徒歩</button><button class="mode" data-mode="car">車</button><button class="mode" data-mode="train">電車</button><button class="mode" data-mode="fly">飛行</button><button class="mode" id="enterBuilding">建物に入る</button><button class="mode" id="exitBuilding">外へ出る</button></div>
+<div class="tools-panel">
+<div class="tool-row"><span>画質</span><select id="quality"><option value="auto">自動</option><option value="high">高</option><option value="balanced">標準</option><option value="low">軽量</option></select></div>
+<div class="tool-row"><span>航空写真</span><input id="orthoToggle" type="checkbox"></div>
+<div class="tool-row"><span>内部モデル</span><input id="interiorToggle" type="checkbox"></div>
+<div class="tool-row"><span>データ保存</span><button id="storageOpen" class="btn">管理</button></div>
+</div>
+<div class="hint">PC：WASDで移動・マウスドラッグで視点・ホイールでカメラ距離／Space・Shiftで飛行高度。タッチ：左側ドラッグで移動・右側ドラッグで視点。</div>
+<div class="attribution">3D都市モデル：Project PLATEAU | 地形：PLATEAU・国土地理院</div>
+<div id="buildingCard" class="card"><h3 id="buildingTitle">建物情報</h3><p id="buildingInfo">3D都市モデルの地物を選択しました。</p><button id="buildingTeleport" class="btn">この建物の近くへ</button></div>
+<div id="toast" class="toast"></div>
+<div id="storageModal" class="storage"><div class="storage-box"><h3>オフラインデータ管理</h3><p id="storageInfo">保存容量を確認中...</p><p>プレイ中に読み込んだ地形・3D都市モデル・地図タイルを端末にキャッシュします。全東京都を一括先行ダウンロードする機能ではありません。利用したことのある範囲から順次オフライン利用できます。</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="persistBtn">保存領域を保持</button><button class="btn" id="cacheClear">キャッシュを削除</button><button class="btn" id="storageClose">閉じる</button></div></div></div>
+<div id="loading" class="loading"><div class="loading-inner"><div class="loading-title">TOKYO REAL WORLD</div><div class="loading-text" id="loadingText">地形と東京都3D都市モデルを読み込んでいます</div><div class="progress"></div></div></div>
+<div id="error" class="error"><div><h2>3Dエンジンを起動できませんでした</h2><p id="errorText">CesiumJSまたは公開データに接続できませんでした。インターネット接続を確認して再読み込みしてください。</p></div></div>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const DATA={
+ buildings:"https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-bldg-maxlod2-latest/tileset.json",
+ interiors:"https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-bldg-maxlod2-interior-latest/tileset.json",
+ transport:"https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-tran-maxlod2-latest/tileset.json",
+ terrain:"https://tile.plateauview.mlit.go.jp/terrain",
+ ortho:"https://tile.plateauview.mlit.go.jp/tiles/plateau-ortho-2023/{z}/{x}/{y}.png",
+ gsi:"https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png"
+};
+const places={
+ shinjuku:{name:"新宿駅",lat:35.6895,lon:139.7006,zoom:16},
+ shibuya:{name:"渋谷駅",lat:35.6580,lon:139.7016,zoom:16},
+ tokyo:{name:"東京駅",lat:35.6812,lon:139.7671,zoom:16},
+ hachioji:{name:"八王子駅",lat:35.6556,lon:139.3389,zoom:15},
+ oshima:{name:"伊豆大島",lat:34.7500,lon:139.3600,zoom:13}
+};
+let viewer,map,mapMarker,buildingLayer,interiorLayer,transportLayer,orthoLayer;
+let player={lat:35.6895,lon:139.7006,agl:1.0,heading:0,mode:"walk",entities:null};
+let viewHeading=0,viewPitch=-.28,cameraRange=9,selectedBuilding=null,generatedInterior=[],keys=new Set(),lastFrame=performance.now(),drag=null,touchMove=null;
+const isTouch=matchMedia("(pointer:coarse)").matches;
+function status(t){$("status").textContent=t;}
+function notify(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(notify.timer);notify.timer=setTimeout(()=>$("toast").classList.remove("show"),2300);}
+function setLoading(t){$("loadingText").textContent=t;}
+function hideLoading(){$("loading").classList.add("hide");setTimeout(()=>$("loading").remove(),650);}
+function fail(t){$("errorText").textContent=t;$("error").classList.add("show");}
+function initMap(){
+ map=L.map("map",{zoomControl:false,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,attributionControl:true}).setView([player.lat,player.lon],12);
+ L.tileLayer(DATA.gsi,{minZoom:5,maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>、国土地理院'}).addTo(map);
+ L.control.scale({metric:true,imperial:false,maxWidth:130}).addTo(map);
+ mapMarker=L.circleMarker([player.lat,player.lon],{radius:7,color:"#052f2a",weight:2,fillColor:"#7fe0c8",fillOpacity:1}).addTo(map).bindTooltip("プレイヤー");
+ map.on("zoomend",syncZoom);map.on("click",e=>teleport(e.latlng.lat,e.latlng.lng,"選択地点"));
+ $("zoomIn").onclick=()=>map.zoomIn();$("zoomOut").onclick=()=>map.zoomOut();$("zoomSlider").oninput=e=>map.setZoom(Number(e.target.value));
+ $("mapToPlayer").onclick=()=>map.setView([player.lat,player.lon],Math.max(map.getZoom(),15));
+ document.querySelectorAll("[data-place]").forEach(b=>b.addEventListener("click",()=>{const p=places[b.dataset.place];map.setView([p.lat,p.lon],p.zoom);teleport(p.lat,p.lon,p.name);}));
+ syncZoom();
+}
+function syncZoom(){if(!map)return;const z=map.getZoom();$("zoomSlider").value=z;$("zoomLabel").textContent=z+" / 18";}
+function setMapOpen(open){$("mapPanel").classList.toggle("open",open);$("mapToggle").setAttribute("aria-expanded",String(open));if(open&&map)setTimeout(()=>map.invalidateSize(),100);}
+$("mapToggle").onclick=()=>setMapOpen(!$("mapPanel").classList.contains("open"));$("mapClose").onclick=()=>setMapOpen(false);
+function updateMapMarker(){if(mapMarker)mapMarker.setLatLng([player.lat,player.lon]);}
+function groundHeight(lat,lon){try{return viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon,lat))??0;}catch{return 0;}}
+function teleport(lat,lon,label="選択地点"){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+ player.lat=lat;player.lon=lon;if(player.mode!=="fly")player.agl=groundHeight(lat,lon)+({walk:1,car:.6,train:1.3}[player.mode]||1);
+ updateMapMarker();updatePlayerEntities();
+ viewer.camera.lookAt(Cesium.Cartesian3.fromDegrees(lon,lat,player.agl+1),new Cesium.HeadingPitchRange(viewHeading+Math.PI,viewPitch,cameraRange));
+ notify(label+"へテレポートしました");
+}
+function setQuality(value){
+ const q=value==="auto"?(isTouch?"low":"high"):value,scale=q==="high"?1:q==="balanced"?.8:.62;
+ viewer.resolutionScale=scale;viewer.scene.globe.maximumScreenSpaceError=q==="high"?1.5:q==="balanced"?2.5:4;
+ if(buildingLayer)buildingLayer.maximumScreenSpaceError=q==="high"?4:q==="balanced"?8:14;
+ if(interiorLayer)interiorLayer.maximumScreenSpaceError=q==="high"?4:q==="balanced"?8:14;
+ if(transportLayer)transportLayer.maximumScreenSpaceError=q==="high"?5:q==="balanced"?9:15;
+ viewer.scene.shadowMap.softShadows=q!=="low";$("quality").value=value;
+}
+function createViewer(){
+ if(!window.Cesium)throw new Error("CesiumJSが読み込まれていません");
+ viewer=new Cesium.Viewer("scene",{baseLayer:false,animation:false,timeline:false,geocoder:false,homeButton:false,sceneModePicker:false,baseLayerPicker:false,navigationHelpButton:false,infoBox:false,selectionIndicator:false,fullscreenButton:false,shouldAnimate:true,requestRenderMode:false});
+ viewer.scene.backgroundColor=Cesium.Color.fromCssColorString("#9eb7c0");
+ viewer.scene.globe.enableLighting=true;viewer.scene.globe.depthTestAgainstTerrain=true;viewer.scene.globe.showGroundAtmosphere=true;
+ viewer.scene.shadowMap.enabled=true;viewer.scene.shadowMap.softShadows=true;viewer.shadows=true;
+ const imagery=new Cesium.UrlTemplateImageryProvider({url:DATA.gsi,maximumLevel:18,credit:"国土地理院"});viewer.imageryLayers.addImageryProvider(imagery);
+ const ctl=viewer.scene.screenSpaceCameraController;ctl.enableRotate=false;ctl.enableTranslate=false;ctl.enableZoom=false;ctl.enableTilt=false;ctl.enableLook=false;
+ viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(player.lon,player.lat,2400),orientation:{heading:0,pitch:Cesium.Math.toRadians(-38),roll:0}});
+}
+function point(lat,lon,h){return Cesium.Cartesian3.fromDegrees(lon,lat,h);}
+function addPlayer(){
+ const body=viewer.entities.add({position:point(player.lat,player.lon,2),box:{dimensions:new Cesium.Cartesian3(.65,.42,1.25),material:Cesium.Color.fromCssColorString("#27606a"),outline:true,outlineColor:Cesium.Color.WHITE}});
+ const head=viewer.entities.add({position:point(player.lat,player.lon,2.95),ellipsoid:{radii:new Cesium.Cartesian3(.22,.22,.24),material:Cesium.Color.fromCssColorString("#d1a17f"),outline:true,outlineColor:Cesium.Color.WHITE}});
+ const car=viewer.entities.add({position:point(player.lat,player.lon,1),box:{dimensions:new Cesium.Cartesian3(1.9,4.1,1.25),material:Cesium.Color.fromCssColorString("#b84d3f"),outline:true,outlineColor:Cesium.Color.WHITE}});
+ const carTop=viewer.entities.add({position:point(player.lat,player.lon,1.95),box:{dimensions:new Cesium.Cartesian3(1.55,2.1,.9),material:Cesium.Color.fromCssColorString("#7699a4"),outline:true,outlineColor:Cesium.Color.WHITE}});
+ const train=viewer.entities.add({position:point(player.lat,player.lon,1.7),box:{dimensions:new Cesium.Cartesian3(2.7,8.5,2.6),material:Cesium.Color.fromCssColorString("#4a8990"),outline:true,outlineColor:Cesium.Color.WHITE}});
+ const plane=viewer.entities.add({position:point(player.lat,player.lon,1.5),box:{dimensions:new Cesium.Cartesian3(7.5,5.5,.75),material:Cesium.Color.fromCssColorString("#d6dce0"),outline:true,outlineColor:Cesium.Color.fromCssColorString("#52636b")}});
+ player.entities={body,head,car,carTop,train,plane};updatePlayerEntities();
+}
+function updatePlayerEntities(){
+ if(!player.entities)return;const e=player.entities,q=Cesium.Transforms.headingPitchRollQuaternion(point(player.lat,player.lon,player.agl),new Cesium.HeadingPitchRoll(player.heading,0,0));
+ e.body.position=point(player.lat,player.lon,player.agl+1);e.head.position=point(player.lat,player.lon,player.agl+1.92);
+ e.car.position=point(player.lat,player.lon,player.agl+.65);e.carTop.position=point(player.lat,player.lon,player.agl+1.55);e.train.position=point(player.lat,player.lon,player.agl+1.4);e.plane.position=point(player.lat,player.lon,player.agl+1.1);
+ [e.body,e.head,e.car,e.carTop,e.train,e.plane].forEach(x=>x.orientation=q);
+ e.body.show=e.head.show=player.mode==="walk";e.car.show=e.carTop.show=player.mode==="car";e.train.show=player.mode==="train";e.plane.show=player.mode==="fly";
+}
+async function loadTerrain(){
+ try{setLoading("PLATEAUの標高タイルを読み込んでいます");viewer.terrainProvider=await Cesium.CesiumTerrainProvider.fromUrl(DATA.terrain,{requestVertexNormals:true});status("地形データ接続済み");}
+ catch(err){console.warn("PLATEAU terrain unavailable",err);status("地形：標準楕円体（配信接続待ち）");}
+}
+async function loadBuildings(){
+ setLoading("東京都全域の建物3D Tilesを接続しています");
+ try{buildingLayer=await Cesium.Cesium3DTileset.fromUrl(DATA.buildings,{maximumScreenSpaceError:isTouch?14:7,maximumMemoryUsage:isTouch?256:768,skipLevelOfDetail:true});viewer.scene.primitives.add(buildingLayer);buildingLayer.shadows=Cesium.ShadowMode.ENABLED;status("東京都の建物3Dモデル接続済み");buildingLayer.tileFailed.addEventListener(e=>console.warn("PLATEAU tile failed",e));}
+ catch(err){console.error("PLATEAU buildings unavailable",err);status("建物データ接続失敗（再試行が必要）");notify("PLATEAU建物データを読み込めませんでした");}
+}
+async function loadInteriorLayer(){
+ if(interiorLayer)return interiorLayer;setLoading("公開されている屋内3Dモデルを検索しています");
+ try{interiorLayer=await Cesium.Cesium3DTileset.fromUrl(DATA.interiors,{maximumScreenSpaceError:10,maximumMemoryUsage:isTouch?160:384});interiorLayer.show=false;viewer.scene.primitives.add(interiorLayer);interiorLayer.shadows=Cesium.ShadowMode.ENABLED;return interiorLayer;}
+ catch(err){console.warn("No public interior tileset",err);return null;}
+}
+async function loadTransportLayer(){
+ try{transportLayer=await Cesium.Cesium3DTileset.fromUrl(DATA.transport,{maximumScreenSpaceError:12,maximumMemoryUsage:isTouch?128:256});viewer.scene.primitives.add(transportLayer);}
+ catch(err){console.info("transport dataset unavailable",err);}
+}
+function setMode(mode){
+ player.mode=mode;cameraRange=mode==="walk"?8:mode==="car"?13:mode==="train"?20:26;
+ document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));updatePlayerEntities();
+ if(mode==="fly"&&player.agl<35)player.agl=35;if(mode!=="fly"&&isInside)exitInterior();
+ notify(({walk:"徒歩モード",car:"車モード",train:"電車モード",fly:"飛行モード"})[mode]);
+}
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$("quality").onchange=e=>setQuality(e.target.value);
+$("orthoToggle").onchange=e=>{
+ if(e.target.checked&&!orthoLayer){orthoLayer=viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:DATA.ortho,maximumLevel:19,credit:"Project PLATEAU"}));orthoLayer.alpha=.86;}
+ if(orthoLayer)orthoLayer.show=e.target.checked;
+};
+$("interiorToggle").onchange=async e=>{const l=await loadInteriorLayer();if(l)l.show=e.target.checked;};
+let isInside=false;
+function clearGeneratedInterior(){generatedInterior.forEach(e=>viewer.entities.remove(e));generatedInterior=[];}
+function offsetPosition(east,north,up){
+ const origin=point(player.lat,player.lon,player.agl),frame=Cesium.Transforms.eastNorthUpToFixedFrame(origin);
+ return Cesium.Matrix4.multiplyByPoint(frame,new Cesium.Cartesian3(east,north,up),new Cesium.Cartesian3());
+}
+function addInteriorBox(east,north,up,w,d,h,color){
+ const pos=offsetPosition(east,north,up+h/2),orientation=Cesium.Transforms.headingPitchRollQuaternion(pos,new Cesium.HeadingPitchRoll(player.heading,0,0));
+ generatedInterior.push(viewer.entities.add({position:pos,orientation,box:{dimensions:new Cesium.Cartesian3(w,d,h),material:Cesium.Color.fromCssColorString(color).withAlpha(.88),outline:true,outlineColor:Cesium.Color.WHITE}}));
+}
+function generateFallbackInterior(){
+ clearGeneratedInterior();addInteriorBox(0,0,-.05,8,8,.15,"#8b806d");addInteriorBox(0,4,1.45,8,.16,2.9,"#d0c5ad");addInteriorBox(0,-4,1.45,8,.16,2.9,"#d0c5ad");addInteriorBox(-4,0,1.45,.16,8,2.9,"#c8bda8");addInteriorBox(4,0,1.45,.16,8,2.9,"#c8bda8");addInteriorBox(-1.7,1.2,.75,1.8,1.1,1.4,"#6c7f83");addInteriorBox(1.5,-1.5,.35,2.5,1.4,.7,"#9b7958");
+}
+async function enterInterior(){
+ isInside=true;const l=await loadInteriorLayer();if(l){l.show=true;$("interiorToggle").checked=true;}generateFallbackInterior();
+ notify(l?"公開屋内データを表示。推定内装は補助表示です":"実測の屋内データが確認できないため、推定内装を生成しました");
+}
+function exitInterior(){isInside=false;clearGeneratedInterior();if(interiorLayer)interiorLayer.show=$("interiorToggle").checked;notify("建物の外へ戻りました");}
+$("enterBuilding").onclick=enterInterior;$("exitBuilding").onclick=exitInterior;
+function pickBuilding(position){
+ try{const picked=viewer.scene.pick(position);if(!picked||typeof picked.getPropertyNames!=="function"){selectedBuilding=null;$("buildingCard").classList.remove("show");return;}
+ const names=picked.getPropertyNames(),values={};for(const name of names.slice(0,20)){try{const v=picked.getProperty(name);if(v!==null&&v!==undefined)values[name]=String(v).slice(0,120);}catch{}}
+ selectedBuilding=values;$("buildingTitle").textContent=values["gml:name"]||values["name"]||"PLATEAU 建築物";$("buildingInfo").textContent=Object.entries(values).slice(0,7).map(([k,v])=>k+": "+v).join(" / ")||"属性情報は公開データに含まれていません。";$("buildingCard").classList.add("show");
+ }catch(err){console.warn("feature picking failed",err);}
+}
+$("buildingTeleport").onclick=()=>{$("buildingCard").classList.remove("show");notify("選択建物の近くにいます");};
+function updateFromInput(dt){
+ let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0),strafe=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
+ if(touchMove){forward=touchMove.y;strafe=touchMove.x;}const len=Math.hypot(forward,strafe);if(len>1){forward/=len;strafe/=len;}
+ const speed={walk:4.5,car:17,train:34,fly:27}[player.mode];
+ const east=(Math.sin(viewHeading)*forward+Math.cos(viewHeading)*strafe)*speed*dt,north=(Math.cos(viewHeading)*forward-Math.sin(viewHeading)*strafe)*speed*dt;
+ player.lat+=north/111132;player.lon+=east/(111320*Math.max(.15,Math.cos(Cesium.Math.toRadians(player.lat))));
+ if(player.mode==="fly"){if(keys.has(" ")||keys.has("e"))player.agl+=25*dt;if(keys.has("shift")||keys.has("q"))player.agl=Math.max(3,player.agl-25*dt);}
+ else player.agl=groundHeight(player.lat,player.lon)+({walk:1,car:.6,train:1.3}[player.mode]||1);
+ player.heading=viewHeading;updatePlayerEntities();updateMapMarker();
+}
+function attachControls(){
+ window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," ","shift","q","e"].includes(k)){keys.add(k);if(k===" ")e.preventDefault();}});
+ window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>keys.clear());
+ const canvas=viewer.scene.canvas;canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;viewHeading-=dx*.004;viewPitch=Cesium.Math.clamp(viewPitch+dy*.003,-1,-.04);});
+ canvas.addEventListener("pointerup",e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(!moved)pickBuilding(new Cesium.Cartesian2(e.clientX,e.clientY));});canvas.addEventListener("pointercancel",()=>drag=null);
+ canvas.addEventListener("wheel",e=>{cameraRange=Cesium.Math.clamp(cameraRange+e.deltaY*.018,3,120);},{passive:true});
+}
+function frame(now){
+ const dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;
+ if(viewer&&!document.hidden){updateFromInput(dt);const target=point(player.lat,player.lon,player.agl+1.3);viewer.camera.lookAt(target,new Cesium.HeadingPitchRange(viewHeading+Math.PI,viewPitch,cameraRange));}
+ requestAnimationFrame(frame);
+}
+async function storageInfo(){
+ let e={usage:0,quota:0};try{e=await navigator.storage.estimate();}catch{}const mb=n=>(n/1024/1024).toFixed(1)+" MB";
+ $("storageInfo").textContent="保存領域："+mb(e.usage||0)+" 使用 / "+mb(e.quota||0)+" 上限目安。ブラウザ・OSにより変動します。";
+}
+$("storageOpen").onclick=async()=>{$("storageModal").classList.add("show");await storageInfo();};$("storageClose").onclick=()=>$("storageModal").classList.remove("show");
+$("persistBtn").onclick=async()=>{try{const ok=await navigator.storage.persist();notify(ok?"永続ストレージを確保しました":"永続化はブラウザに許可されませんでした");}catch{notify("このブラウザでは永続化を利用できません");}await storageInfo();};
+$("cacheClear").onclick=async()=>{if(!confirm("保存済みの地理データキャッシュを削除しますか？"))return;const names=await caches.keys();for(const n of names)if(n.startsWith("trw-runtime"))await caches.delete(n);notify("地理データキャッシュを削除しました");await storageInfo();};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)keys.clear();});
+async function start(){
+ initMap();createViewer();addPlayer();attachControls();setQuality("auto");
+ await Promise.allSettled([loadTerrain(),loadBuildings(),loadTransportLayer()]);
+ await teleport(player.lat,player.lon,"新宿");hideLoading();
+ status(buildingLayer?"東京都の建物3Dモデル接続済み":"地形表示・建物データは配信状態を確認してください");
+ if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW registration",e));
+ requestAnimationFrame(frame);
+}
+try{start().catch(err=>{console.error(err);fail("起動時エラー："+(err.message||String(err)));});}
+catch(err){console.error(err);fail(err.message||String(err));}
+})();
+</script></body></html>
