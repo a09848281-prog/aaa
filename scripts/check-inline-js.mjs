@@ -14,6 +14,7 @@ for (const [, attrs, body] of scripts) {
   }
 }
 if (checked === 0) throw new Error("No inline JavaScript was checked");
+new Function(readFileSync("sw.js", "utf8"));
 const manifest = JSON.parse(readFileSync("manifest.webmanifest", "utf8"));
 const sources = JSON.parse(readFileSync("data/sources.json", "utf8"));
 if (!manifest.name || !Array.isArray(sources.dataSources) || sources.dataSources.length < 4) {
