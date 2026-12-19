@@ -80,6 +80,13 @@ const places={
 };
 let viewer,map,mapMarker,buildingLayer,interiorLayer,transportLayer,orthoLayer;
 let player={lat:35.6895,lon:139.7006,agl:1.0,heading:0,mode:"walk",entities:null};
+try{
+ const saved=JSON.parse(localStorage.getItem("trw-player-save")||"null");
+ if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon)&&Math.abs(saved.lat)<=90&&Math.abs(saved.lon)<=180){
+  player.lat=saved.lat;player.lon=saved.lon;player.agl=Number.isFinite(saved.agl)?saved.agl:1;player.mode=["walk","car","train","fly"].includes(saved.mode)?saved.mode:"walk";
+ }
+}catch{}
+
 let viewHeading=0,viewPitch=-.28,cameraRange=9,selectedBuilding=null,selectedGeo=null,generatedInterior=[],keys=new Set(),lastFrame=performance.now(),drag=null,moveDrag=null,touchMove=null;
 const isTouch=matchMedia("(pointer:coarse)").matches;
 function status(t){$("status").textContent=t;}
@@ -102,11 +109,12 @@ function syncZoom(){if(!map)return;const z=map.getZoom();$("zoomSlider").value=z
 function setMapOpen(open){$("mapPanel").classList.toggle("open",open);$("mapToggle").setAttribute("aria-expanded",String(open));if(open&&map)setTimeout(()=>map.invalidateSize(),100);}
 $("mapToggle").onclick=()=>setMapOpen(!$("mapPanel").classList.contains("open"));$("mapClose").onclick=()=>setMapOpen(false);
 function updateMapMarker(){if(mapMarker)mapMarker.setLatLng([player.lat,player.lon]);}
+function savePlayer(){try{localStorage.setItem("trw-player-save",JSON.stringify({lat:player.lat,lon:player.lon,agl:player.agl,mode:player.mode}));}catch{}}
 function groundHeight(lat,lon){try{return viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon,lat))??0;}catch{return 0;}}
 function teleport(lat,lon,label="選択地点"){
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
  player.lat=lat;player.lon=lon;if(player.mode!=="fly")player.agl=groundHeight(lat,lon)+({walk:1,car:.6,train:1.3}[player.mode]||1);
- updateMapMarker();updatePlayerEntities();
+ updateMapMarker();updatePlayerEntities();savePlayer();
  viewer.camera.lookAt(Cesium.Cartesian3.fromDegrees(lon,lat,player.agl+1),new Cesium.HeadingPitchRange(viewHeading+Math.PI,viewPitch,cameraRange));
  notify(label+"へテレポートしました");
 }
@@ -253,8 +261,10 @@ function attachControls(){
  canvas.addEventListener("pointercancel",()=>{drag=null;moveDrag=null;touchMove=null;});
  canvas.addEventListener("wheel",e=>{cameraRange=Cesium.Math.clamp(cameraRange+e.deltaY*.018,3,120);},{passive:true});
 }
+let lastSave=performance.now();
 function frame(now){
  const dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;
+ if(now-lastSave>8000){savePlayer();lastSave=now;}
  if(viewer&&!document.hidden){updateFromInput(dt);const target=point(player.lat,player.lon,player.agl+1.3);viewer.camera.lookAt(target,new Cesium.HeadingPitchRange(viewHeading+Math.PI,viewPitch,cameraRange));}
  requestAnimationFrame(frame);
 }
@@ -268,10 +278,13 @@ $("cacheClear").onclick=async()=>{if(!confirm("保存済みの地理データキ
 document.addEventListener("visibilitychange",()=>{if(document.hidden)keys.clear();});
 async function start(){
  initMap();createViewer();addPlayer();attachControls();setQuality("auto");
+ if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
+  try{await navigator.serviceWorker.register("./sw.js");await navigator.serviceWorker.ready;}catch(e){console.warn("SW registration",e);}
+ }
  await Promise.allSettled([loadTerrain(),loadBuildings(),loadTransportLayer()]);
- await teleport(player.lat,player.lon,"新宿");hideLoading();
+ await teleport(player.lat,player.lon,"保存した位置");
+ hideLoading();
  status(buildingLayer?"東京都の建物3Dモデル接続済み":"地形表示・建物データは配信状態を確認してください");
- if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW registration",e));
  requestAnimationFrame(frame);
 }
 try{start().catch(err=>{console.error(err);fail("起動時エラー："+(err.message||String(err)));});}
