@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "dataSources": [
+    {
+      "id": "tokyo-buildings",
+      "name": "PLATEAU Tokyo Buildings",
+      "type": "3d-tiles",
+      "url": "https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-bldg-maxlod2-latest/tileset.json",
+      "area": "13",
+      "lod": "maxlod2",
+      "year": "latest",
+      "status": "streaming"
+    },
+    {
+      "id": "tokyo-interiors",
+      "name": "PLATEAU Tokyo Interiors",
+      "type": "3d-tiles",
+      "url": "https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-bldg-maxlod2-interior-latest/tileset.json",
+      "area": "13",
+      "lod": "maxlod2",
+      "interior": true,
+      "year": "latest",
+      "status": "optional"
+    },
+    {
+      "id": "tokyo-transport",
+      "name": "PLATEAU Tokyo Transport Models",
+      "type": "3d-tiles",
+      "url": "https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-tran-maxlod2-latest/tileset.json",
+      "area": "13",
+      "lod": "maxlod2",
+      "year": "latest",
+      "status": "optional"
+    },
+    {
+      "id": "tokyo-terrain",
+      "name": "PLATEAU Terrain",
+      "type": "quantized-mesh",
+      "url": "https://tile.plateauview.mlit.go.jp/terrain",
+      "status": "streaming"
+    },
+    {
+      "id": "gsi-standard",
+      "name": "GSI Standard Map",
+      "type": "xyz",
+      "url": "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",
+      "status": "streaming"
+    },
+    {
+      "id": "plateau-ortho",
+      "name": "PLATEAU Ortho 2023",
+      "type": "xyz",
+      "url": "https://tile.plateauview.mlit.go.jp/tiles/plateau-ortho-2023/{z}/{x}/{y}.png",
+      "status": "optional"
+    }
+  ],
+  "notes": [
+    "Coverage, LOD, update year and interior availability vary by municipality.",
+    "Only resources requested during normal gameplay are cached. No bulk tile scraping or prefetch is performed."
+  ]
+}
