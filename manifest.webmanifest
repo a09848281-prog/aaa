@@ -1,0 +1,11 @@
+{
+  "name": "TOKYO REAL WORLD",
+  "short_name": "TOKYO RW",
+  "description": "東京都3Dオープンワールド・プロトタイプ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "orientation": "landscape"
+}
