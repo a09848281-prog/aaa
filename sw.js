@@ -1,7 +1,6 @@
 const SHELL_CACHE = "trw-shell-v4";
 const RUNTIME_CACHE = "trw-runtime-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./data/sources.json", "./ATTRIBUTION.md"];
-const MAX_RUNTIME_ENTRIES = 650;
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL)));
@@ -25,11 +24,6 @@ function shouldCache(url) {
     url.hostname === "unpkg.com";
 }
 
-async function trimCache(cache) {
-  const keys = await cache.keys();
-  const excess = keys.length - MAX_RUNTIME_ENTRIES;
-  if (excess > 0) await Promise.all(keys.slice(0, excess).map(key => cache.delete(key)));
-}
 
 self.addEventListener("fetch", event => {
   const request = event.request;
@@ -43,7 +37,6 @@ self.addEventListener("fetch", event => {
     const response = await fetch(request);
     if (response && (response.ok || response.type === "opaque")) {
       await cache.put(request, response.clone());
-      await trimCache(cache);
     }
     return response;
   })().catch(async error => {
