@@ -18,7 +18,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: __PAGE_URL__
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,6 +27,8 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Validate inline JavaScript and configuration
+        run: node scripts/check-inline-js.mjs
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
