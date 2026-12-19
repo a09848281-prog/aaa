@@ -1,7 +1,7 @@
 {
   "name": "TOKYO REAL WORLD",
   "short_name": "TOKYO RW",
-  "description": "東京都3Dオープンワールド・プロトタイプ",
+  "description": "東京都の3D都市モデルを使ったオフライン対応オープンワールド試作",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
