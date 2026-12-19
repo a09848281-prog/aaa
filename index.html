@@ -53,7 +53,7 @@
 <div class="tool-row"><span>データ保存</span><button id="storageOpen" class="btn">管理</button></div>
 </div>
 <div class="hint">PC：WASDで移動・マウスドラッグで視点・ホイールでカメラ距離／Space・Shiftで飛行高度。タッチ：左側ドラッグで移動・右側ドラッグで視点。</div>
-<div class="attribution">3D都市モデル：Project PLATEAU | 地形：PLATEAU・国土地理院</div>
+<div class="attribution">3D都市モデル：Project PLATEAU | 地形：PLATEAU | 国土地理院 | 地形データは測量法に基づく国土地理院長承認（使用）R3JHs 778 を得て使用</div>
 <div id="buildingCard" class="card"><h3 id="buildingTitle">建物情報</h3><p id="buildingInfo">3D都市モデルの地物を選択しました。</p><button id="buildingTeleport" class="btn">この建物の近くへ</button></div>
 <div id="toast" class="toast"></div>
 <div id="storageModal" class="storage"><div class="storage-box"><h3>オフラインデータ管理</h3><p id="storageInfo">保存容量を確認中...</p><p>プレイ中に読み込んだ地形・3D都市モデル・地図タイルを端末にキャッシュします。全東京都を一括先行ダウンロードする機能ではありません。利用したことのある範囲から順次オフライン利用できます。</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="persistBtn">保存領域を保持</button><button class="btn" id="cacheClear">キャッシュを削除</button><button class="btn" id="storageClose">閉じる</button></div></div></div>
@@ -80,7 +80,7 @@ const places={
 };
 let viewer,map,mapMarker,buildingLayer,interiorLayer,transportLayer,orthoLayer;
 let player={lat:35.6895,lon:139.7006,agl:1.0,heading:0,mode:"walk",entities:null};
-let viewHeading=0,viewPitch=-.28,cameraRange=9,selectedBuilding=null,generatedInterior=[],keys=new Set(),lastFrame=performance.now(),drag=null,touchMove=null;
+let viewHeading=0,viewPitch=-.28,cameraRange=9,selectedBuilding=null,selectedGeo=null,generatedInterior=[],keys=new Set(),lastFrame=performance.now(),drag=null,moveDrag=null,touchMove=null;
 const isTouch=matchMedia("(pointer:coarse)").matches;
 function status(t){$("status").textContent=t;}
 function notify(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(notify.timer);notify.timer=setTimeout(()=>$("toast").classList.remove("show"),2300);}
@@ -195,12 +195,24 @@ async function enterInterior(){
 function exitInterior(){isInside=false;clearGeneratedInterior();if(interiorLayer)interiorLayer.show=$("interiorToggle").checked;notify("建物の外へ戻りました");}
 $("enterBuilding").onclick=enterInterior;$("exitBuilding").onclick=exitInterior;
 function pickBuilding(position){
- try{const picked=viewer.scene.pick(position);if(!picked||typeof picked.getPropertyNames!=="function"){selectedBuilding=null;$("buildingCard").classList.remove("show");return;}
- const names=picked.getPropertyNames(),values={};for(const name of names.slice(0,20)){try{const v=picked.getProperty(name);if(v!==null&&v!==undefined)values[name]=String(v).slice(0,120);}catch{}}
- selectedBuilding=values;$("buildingTitle").textContent=values["gml:name"]||values["name"]||"PLATEAU 建築物";$("buildingInfo").textContent=Object.entries(values).slice(0,7).map(([k,v])=>k+": "+v).join(" / ")||"属性情報は公開データに含まれていません。";$("buildingCard").classList.add("show");
+ try{
+  const picked=viewer.scene.pick(position);
+  if(!picked||typeof picked.getPropertyNames!=="function"){selectedBuilding=null;selectedGeo=null;$("buildingCard").classList.remove("show");return;}
+  const names=picked.getPropertyNames(),values={};
+  for(const name of names.slice(0,20)){try{const v=picked.getProperty(name);if(v!==null&&v!==undefined)values[name]=String(v).slice(0,120);}catch{}}
+  selectedBuilding=values;
+  const hit=viewer.scene.pickPosition(position);
+  if(hit){const cart=Cesium.Cartographic.fromCartesian(hit);selectedGeo={lat:Cesium.Math.toDegrees(cart.latitude),lon:Cesium.Math.toDegrees(cart.longitude)};}
+  $("buildingTitle").textContent=values["gml:name"]||values["name"]||"PLATEAU 建築物";
+  $("buildingInfo").textContent=Object.entries(values).slice(0,7).map(([k,v])=>k+": "+v).join(" / ")||"属性情報は公開データに含まれていません。";
+  $("buildingCard").classList.add("show");
  }catch(err){console.warn("feature picking failed",err);}
 }
-$("buildingTeleport").onclick=()=>{$("buildingCard").classList.remove("show");notify("選択建物の近くにいます");};
+$("buildingTeleport").onclick=()=>{
+ $("buildingCard").classList.remove("show");
+ if(selectedGeo)teleport(selectedGeo.lat,selectedGeo.lon,"選択した建物");
+ else notify("建物の位置を取得できませんでした");
+};
 function updateFromInput(dt){
  let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0),strafe=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
  if(touchMove){forward=touchMove.y;strafe=touchMove.x;}const len=Math.hypot(forward,strafe);if(len>1){forward/=len;strafe/=len;}
@@ -214,9 +226,31 @@ function updateFromInput(dt){
 function attachControls(){
  window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," ","shift","q","e"].includes(k)){keys.add(k);if(k===" ")e.preventDefault();}});
  window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>keys.clear());
- const canvas=viewer.scene.canvas;canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;viewHeading-=dx*.004;viewPitch=Cesium.Math.clamp(viewPitch+dy*.003,-1,-.04);});
- canvas.addEventListener("pointerup",e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(!moved)pickBuilding(new Cesium.Cartesian2(e.clientX,e.clientY));});canvas.addEventListener("pointercancel",()=>drag=null);
+ const canvas=viewer.scene.canvas;
+ canvas.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="touch"&&e.clientX<window.innerWidth*.46){moveDrag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};touchMove={x:0,y:0};}
+  else drag={x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};
+  canvas.setPointerCapture(e.pointerId);
+ });
+ canvas.addEventListener("pointermove",e=>{
+  if(moveDrag&&moveDrag.id===e.pointerId){
+   const dx=e.clientX-moveDrag.x,dy=e.clientY-moveDrag.y;
+   if(Math.abs(dx)+Math.abs(dy)>5)moveDrag.moved=true;
+   touchMove={x:Cesium.Math.clamp(dx/48,-1,1),y:Cesium.Math.clamp(-dy/48,-1,1)};
+   return;
+  }
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;
+  drag.x=e.clientX;drag.y=e.clientY;
+  viewHeading-=dx*.004;viewPitch=Cesium.Math.clamp(viewPitch+dy*.003,-1,-.04);
+ });
+ canvas.addEventListener("pointerup",e=>{
+  if(moveDrag&&moveDrag.id===e.pointerId){const moved=moveDrag.moved;moveDrag=null;touchMove=null;if(!moved)pickBuilding(new Cesium.Cartesian2(e.clientX,e.clientY));return;}
+  if(!drag||drag.id!==e.pointerId)return;
+  const moved=drag.moved;drag=null;if(!moved)pickBuilding(new Cesium.Cartesian2(e.clientX,e.clientY));
+ });
+ canvas.addEventListener("pointercancel",()=>{drag=null;moveDrag=null;touchMove=null;});
  canvas.addEventListener("wheel",e=>{cameraRange=Cesium.Math.clamp(cameraRange+e.deltaY*.018,3,120);},{passive:true});
 }
 function frame(now){
