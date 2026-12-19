@@ -33,7 +33,8 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cache = await caches.open(url.origin === self.location.origin ? SHELL_CACHE : RUNTIME_CACHE);
     const cached = await cache.match(request);
-    if (cached) return cached;
+    const refreshMetadata = (url.hostname === "api.plateauview.mlit.go.jp" && url.pathname.endsWith(".json")) || (url.hostname === "tile.plateauview.mlit.go.jp" && url.pathname.endsWith("layer.json"));
+    if (cached && !refreshMetadata) return cached;
     const response = await fetch(request);
     if (response && (response.ok || response.type === "opaque")) {
       try { await cache.put(request, response.clone()); }
