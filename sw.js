@@ -36,7 +36,8 @@ self.addEventListener("fetch", event => {
     if (cached) return cached;
     const response = await fetch(request);
     if (response && (response.ok || response.type === "opaque")) {
-      await cache.put(request, response.clone());
+      try { await cache.put(request, response.clone()); }
+      catch (cacheError) { console.warn("Offline cache storage unavailable; continuing online", cacheError); }
     }
     return response;
   })().catch(async error => {
